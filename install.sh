@@ -13,13 +13,22 @@ RUN_HOME="$(getent passwd "$RUN_USER" | cut -d: -f6)"
 SRC="$(cd "$(dirname "$0")" && pwd)"
 APP="$RUN_HOME/hand-tool-monitor"
 
-echo "== 1. Installing packages (needs internet) =="
-apt-get update
-apt-get install -y python3-pygame python3-opencv python3-serial fonts-liberation
-if grep -q "Raspberry Pi 5" /proc/device-tree/model 2>/dev/null; then
-    apt-get install -y python3-rpi-lgpio
-elif ! python3 -c "import RPi.GPIO" 2>/dev/null; then
-    apt-get install -y python3-rpi.gpio
+echo "== 1. Checking packages =="
+PI5=no
+grep -q "Raspberry Pi 5" /proc/device-tree/model 2>/dev/null && PI5=yes
+
+if python3 -c "import pygame, cv2, serial, RPi.GPIO" 2>/dev/null &&
+   { [ "$PI5" = no ] || dpkg -s python3-rpi-lgpio >/dev/null 2>&1; }; then
+    echo "All packages are already installed. No internet needed."
+else
+    echo "Installing packages (needs internet)"
+    apt-get update
+    apt-get install -y python3-pygame python3-opencv python3-serial fonts-liberation
+    if [ "$PI5" = yes ]; then
+        apt-get install -y python3-rpi-lgpio
+    elif ! python3 -c "import RPi.GPIO" 2>/dev/null; then
+        apt-get install -y python3-rpi.gpio
+    fi
 fi
 
 echo "== 2. Copying files to $APP =="

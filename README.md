@@ -41,17 +41,46 @@ be powered.
 | Jumpers | Remove them |
 
 ## Installation
-Connect the Pi to the internet, then:
+
+### Option 1: Online (from GitHub)
+Connect the Pi to the internet, open a terminal and run:
 
 ```bash
-unzip hand-tool-monitor.zip      # skip if you cloned the repository
+sudo apt update
+sudo apt install -y git
+git clone https://github.com/ShubhamRaskar00/hand-tool-monitor.git
 cd hand-tool-monitor
 sudo bash install.sh
 sudo reboot
 ```
 
-The installer adds the packages, sets up autostart and sets the Pi to boot to
-the console.
+To update later:
+
+```bash
+cd ~/hand-tool-monitor
+git pull
+sudo bash install.sh
+sudo reboot
+```
+
+### Option 2: ZIP file
+On any computer, download
+[the ZIP of this repository](https://github.com/ShubhamRaskar00/hand-tool-monitor/archive/refs/heads/main.zip)
+and copy it to the Pi with a USB drive. Then, in the folder holding the file:
+
+```bash
+unzip hand-tool-monitor-main.zip
+cd hand-tool-monitor-main
+sudo bash install.sh
+sudo reboot
+```
+
+**Without internet:** this works only if the packages (pygame, OpenCV, pyserial
+and RPi.GPIO) are already on the Pi. The ZIP does not contain them. Connect the
+Pi to the internet once to install them, or use an SD card image that already
+has them.
+
+The installer sets up autostart and sets the Pi to boot to the console.
 
 ## Media
 Copy `.png`, `.jpg`, `.mp4`, `.avi` or `.mov` files to `~/media`. They are used
@@ -80,7 +109,7 @@ sudo reboot
 
 ### Reset autostart
 Use this after repeated crashes or after changing the service file. Run it
-inside the project folder:
+inside the folder you installed from:
 
 ```bash
 sudo systemctl disable --now handtool
