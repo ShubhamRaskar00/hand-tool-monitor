@@ -1,173 +1,120 @@
-# Raspberry Pi Hand Tool Monitor & Media Kiosk  
-### (PZEM-004T Edition)
+# Hand Tool Monitor
 
-A **professional-grade monitoring and media kiosk solution** for Raspberry Pi.  
-This application uses **Pygame** to display real-time electrical data from a **PZEM-004T V3.0** sensor with a modern, high-depth user interface.  
-It also functions as a **media kiosk**, allowing safety videos and instruction images to be displayed via physical button triggers.
+Raspberry Pi kiosk that shows live PZEM-004T V3.0 readings and plays images or
+videos from 5 push buttons. Starts automatically on boot.
 
-![UI Badge](https://img.shields.io/badge/UI-Modern_White-brightgreen)
-![Sensor Badge](https://img.shields.io/badge/Sensor-PZEM--004T-blue)
-![Autostart Badge](https://img.shields.io/badge/Autostart-systemd-orange)
+## Features
+- Voltage, current, power, energy (Wh), frequency and power factor
+- Current card flashes red above 10 A
+- Shows the first 4 media files at startup, then the sensor screen
 
----
+## Hardware
+- Raspberry Pi with a display
+- PZEM-004T V3.0 with a USB-to-TTL adapter (`/dev/ttyUSB0`)
+- 5 push buttons
+- Optional: HY-M158 (PC817) optocoupler board
 
-## 🌟 Key Features
+PZEM TX goes to adapter RX, and PZEM RX to adapter TX. The PZEM's AC side must
+be powered.
 
-- **PZEM-004T V3.0 Integration**  
-  Real-time monitoring of:
-  - Voltage (V)
-  - Current (A)
-  - Power (W)
-  - Energy (kWh)
-  - Frequency (Hz)
-  - Power Factor
+## Buttons (3.3V trigger)
 
-- **Modern “Floating Card” UI**  
-  - Clean white background  
-  - Layered drop shadows for a premium look  
+| GPIO (BCM) | Physical pin | Action |
+|---|---|---|
+| 17 | 11 | Media 1 |
+| 22 | 15 | Media 2 |
+| 27 | 13 | Sensor screen |
+| 23 | 16 | Media 3 |
+| 24 | 18 | Media 4 |
 
-- **Dual-Column Dashboard**  
-  - 2×3 grid layout for maximum readability  
+**Buttons wired directly:** connect each button between its GPIO pin and 3.3V
+(pin 1). Never use 5V on a GPIO pin.
 
-- **Media Kiosk Mode**  
-  - Play `.mp4` videos  
-  - Display `.jpg` / `.png` images  
-  - Media triggered via physical buttons  
+**Through the HY-M158 board:**
 
-- **Safety Alerts**  
-  - Current card flashes **bold red** when exceeding a configurable threshold (default: `10A`)  
+| Side | Connection |
+|---|---|
+| Input | Separate adapter + through each button to IN1-IN5 |
+| Input | Adapter - to input G of channels 1-5 |
+| Output | V1-V5 to Pi 3.3V |
+| Output | Output G of channels 1-5 to GPIO 17, 22, 27, 23, 24 |
+| Jumpers | Remove them |
 
-- **Startup Sequence**  
-  - Automatically cycles through intro media with a configurable timeout  
-
-- **Systemd Integration**  
-  - Runs as a background service  
-  - Starts instantly on boot  
-  - No desktop environment required  
-
----
-
-## 🛠 Hardware Setup
-
-### Required Hardware
-- **Raspberry Pi**: 3B+ or 4 (Recommended)
-- **PZEM-004T V3.0**
-- **USB-to-TTL Adapter**
-- **5× Push Buttons**
-
-### GPIO Button Mapping
-- BCM 4
-- BCM 17
-- BCM 27
-- BCM 23
-- BCM 24
-
-### Wiring
-
-#### PZEM to USB-TTL Adapter
-PZEM TX ➜ Adapter RX
-PZEM RX ➜ Adapter TX
-
-
-#### Buttons
-- Connect each button between:
-  - GPIO pin
-  - 3.3V
-- Internal **pull-down resistors** are enabled in software
-
----
-
-## 📽 Media Preparation
-
-The application scans the following directory:
-
-/home/pi/media
-
-
-### 🎬 Video Guidelines
-- **Resolution**: 1920×1080 (or match screen resolution)
-- **Format**: `.mp4` (H.264)
-- **Frame Rate**: Maximum 30 FPS
-- **Optimization**:  
-  Use **HandBrake** to optimize videos for the Raspberry Pi to prevent lag
-
-### 🖼 Image Guidelines
-- **Formats**: `.png`, `.jpg`
-- **Size**: Pre-scale images to screen resolution for instant loading
-
----
-
-## 🚀 Installation & Autostart (systemd Method)
-
-This is the **fastest and most stable** method.  
-The application starts **before the desktop loads**.
-
----
-
-### 1️⃣ Install Dependencies
+## Installation
+Connect the Pi to the internet, then:
 
 ```bash
-sudo apt update
-sudo apt install -y python3-pip libopencv-dev python3-opencv
-pip3 install pygame pyserial opencv-python RPi.GPIO
-2️⃣ Configure Boot to Console
-
-sudo raspi-config
-Navigate to:
-System Options ➜ Boot / Auto Login ➜ Console Autologin
-
+unzip hand-tool-monitor.zip      # skip if you cloned the repository
+cd hand-tool-monitor
+sudo bash install.sh
 sudo reboot
+```
 
-3️⃣ Create the systemd Service
-sudo nano /etc/systemd/system/handtool.service
-Paste the following:
+The installer adds the packages, sets up autostart and sets the Pi to boot to
+the console.
 
-[Unit]
-Description=Hand Tool Monitor Service
-After=network.target
+## Media
+Copy `.png`, `.jpg`, `.mp4`, `.avi` or `.mov` files to `~/media`. They are used
+in name order. Restart the program after changing them.
 
-[Service]
-Type=simple
-User=pi
-WorkingDirectory=/home/pi/hand-tool-monitor
+## Autostart
 
-# Environment variables allow Pygame to render without a desktop
-Environment=SDL_VIDEODRIVER=kmsdrm
-Environment=SDL_FBDEV=/dev/fb0
+### Stop autostart
+```bash
+sudo systemctl disable --now handtool
+```
 
-ExecStart=/usr/bin/python3 /home/pi/hand-tool-monitor/hand_tool_monitor.py
-Restart=always
-RestartSec=3
-StandardOutput=journal
-StandardError=journal
+If you ran `install.sh`, the Pi also boots to the console. To get the desktop back:
 
-[Install]
-WantedBy=multi-user.target
-4️⃣ Enable and Start the Service
+```bash
+sudo systemctl set-default graphical.target
+sudo reboot
+```
 
-sudo systemctl daemon-reload
-sudo systemctl enable handtool.service
-sudo systemctl start handtool.service
-📋 Troubleshooting
-View Real-Time Logs
+### Turn autostart on again
+```bash
+sudo systemctl set-default multi-user.target
+sudo systemctl enable handtool
+sudo reboot
+```
 
-sudo journalctl -u handtool.service -f
-PZEM Read Error
-Ensure the AC side of the PZEM is powered
+### Reset autostart
+Use this after repeated crashes or after changing the service file. Run it
+inside the project folder:
 
-The USB-to-TTL adapter alone does not power the Modbus chip
+```bash
+sudo systemctl disable --now handtool
+sudo systemctl reset-failed handtool
+sudo bash install.sh
+sudo reboot
+```
 
-Verify device presence:
+### Restart after editing the code
+The service runs the copy in `~/hand-tool-monitor`.
 
-ls /dev/ttyUSB*
-(Default: /dev/ttyUSB0)
+```bash
+sudo systemctl restart handtool
+```
 
-UI Customization
-To change the current safety limit, edit in hand_tool_monitor.py:
+## Troubleshooting
 
-CURRENT_BLINK_THRESHOLD = 10.0  # Set desired amperage
-⌨ Interaction & Controls
-Input	Action
-Button 1–4	Play specific media files
-Button 5 (GPIO 27)	Return to live sensor dashboard
-ESC key	Exit application (keyboard required)
+| Task | Command |
+|---|---|
+| Status | `systemctl status handtool` |
+| Logs | `sudo journalctl -u handtool -b -n 50 --no-pager` |
+| Check PZEM adapter | `ls /dev/ttyUSB*` |
+
+Button test (shows on the Pi screen, Ctrl+C to quit):
+
+```bash
+sudo systemctl stop handtool
+SDL_VIDEODRIVER=kmsdrm python3 ~/hand-tool-monitor/hand-tool-monitor.py --buttontest
+```
+
+## Keyboard
+Keys 1-5 act as the buttons on GPIO 17, 22, 27, 23, 24. ESC closes the program.
+
+## Uninstall autostart
+```bash
+sudo bash uninstall.sh
+```
